@@ -1,0 +1,4 @@
+/go-portscan
+/dist/
+*.exe
+coverage.out
