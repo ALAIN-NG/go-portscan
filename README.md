@@ -14,8 +14,8 @@ Scanner de ports TCP concurrent écrit en Go — projet pédagogique de sécurit
 | --- | --- |
 | Parsing des ports : listes et plages (`22,80,1-1024`) | ✅ Fait |
 | Cibles : IP, nom d'hôte, plage CIDR (`192.168.56.0/24`) | ✅ Fait |
-| Scan TCP connect (états `open` / `closed` / `filtered`) | 🚧 En cours |
-| Concurrence réglable (pool de workers) | 🚧 En cours |
+| Scan TCP connect (états `open` / `closed` / `filtered`) | ✅ Fait |
+| Concurrence réglable (pool de workers) | ✅ Fait |
 | Récupération de bannières | ⏳ Prévu |
 | Sortie texte et JSON, export dans un fichier | ⏳ Prévu |
 | Arrêt propre avec Ctrl+C et résultats partiels | ⏳ Prévu |
