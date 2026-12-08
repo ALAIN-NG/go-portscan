@@ -16,7 +16,7 @@ func TestScanPortOpen(t *testing.T) {
 	defer ln.Close()
 	port := ln.Addr().(*net.TCPAddr).Port
 
-	r := scanPort("127.0.0.1", port, time.Second)
+	r := scanPort("127.0.0.1", port, time.Second, false)
 	if r.State != StateOpen {
 		t.Errorf("port %d : état %q, attendu %q", port, r.State, StateOpen)
 	}
@@ -31,7 +31,7 @@ func TestScanPortClosed(t *testing.T) {
 	port := ln.Addr().(*net.TCPAddr).Port
 	ln.Close() // on libère le port : plus personne n'écoute
 
-	r := scanPort("127.0.0.1", port, time.Second)
+	r := scanPort("127.0.0.1", port, time.Second, false)
 	if r.State != StateClosed {
 		t.Errorf("port %d : état %q, attendu %q", port, r.State, StateClosed)
 	}
@@ -49,7 +49,7 @@ func TestScanManyPorts(t *testing.T) {
 		ports = append(ports, ln.Addr().(*net.TCPAddr).Port)
 	}
 
-	res := Scan(context.Background(), []string{"127.0.0.1"}, ports, 5, time.Second)
+	res := Scan(context.Background(), []string{"127.0.0.1"}, ports, 5, time.Second, false)
 
 	if len(res) != 50 {
 		t.Fatalf("%d résultats, attendu 50", len(res))
@@ -72,7 +72,7 @@ func TestScanCancelled(t *testing.T) {
 	cancel() // comme si l'utilisateur avait déjà fait Ctrl+C
 
 	start := time.Now()
-	res := Scan(ctx, []string{"127.0.0.1"}, []int{1, 2, 3, 4, 5}, 2, time.Second)
+	res := Scan(ctx, []string{"127.0.0.1"}, []int{1, 2, 3, 4, 5}, 2, time.Second, false)
 
 	if len(res) != 0 {
 		t.Errorf("%d résultats, attendu 0", len(res))

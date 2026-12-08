@@ -18,9 +18,11 @@ func main() {
 	ports := flag.String("p", "1-1024", "ports à scanner (ex. 22,80,1-1024)")
 	workers := flag.Int("c", 100, "nombre de workers simultanés")
 	timeout := flag.Duration("t", time.Second, "délai par connexion (ex. 500ms, 2s)")
+	grab := flag.Bool("b", true, "récupérer les bannières (-b=false pour désactiver)")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage : go-portscan [options] <cible>")
 		fmt.Fprintln(os.Stderr, "Cible : IP, nom d'hôte ou CIDR. À utiliser uniquement sur des systèmes autorisés.")
+		fmt.Fprintln(os.Stderr, "Les options se placent AVANT la cible.")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -29,7 +31,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	// 2. Comprendre la demande (code d'hier)
+	// 2. Comprendre la demande
 	portList, err := target.ParsePorts(*ports)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erreur :", err)
@@ -45,20 +47,24 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	// 4. Le scan (code d'aujourd'hui)
+	// 4. Le scan
 	fmt.Printf("Scan de %d hôte(s) × %d port(s) avec %d workers…\n\n", len(hosts), len(portList), *workers)
 	start := time.Now()
-	results := scanner.Scan(ctx, hosts, portList, *workers, *timeout)
+	results := scanner.Scan(ctx, hosts, portList, *workers, *timeout, *grab)
 	elapsed := time.Since(start)
 
 	// 5. Affichage
 	var open, closed, filtered int
-	fmt.Printf("%-16s %-6s %s\n", "HOST", "PORT", "STATE")
+	fmt.Printf("%-16s %-6s %-7s %s\n", "HOST", "PORT", "STATE", "BANNER")
 	for _, r := range results {
 		switch r.State {
 		case scanner.StateOpen:
 			open++
-			fmt.Printf("%-16s %-6d %s\n", r.Host, r.Port, r.State)
+			b := r.Banner
+			if b == "" {
+				b = "(aucune bannière)"
+			}
+			fmt.Printf("%-16s %-6d %-7s %s\n", r.Host, r.Port, r.State, b)
 		case scanner.StateClosed:
 			closed++
 		default:

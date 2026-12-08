@@ -4,6 +4,7 @@ package scanner
 import (
 	"context"
 	"errors"
+	"github.com/ALAIN-NG/go-portscan/internal/banner"
 	"net"
 	"sort"
 	"strconv"
@@ -31,19 +32,20 @@ type Result struct {
 }
 
 // scanPort frappe à UNE porte et renvoie ce qu'il a observé.
-func scanPort(host string, port int, timeout time.Duration) Result {
-	addr := net.JoinHostPort(host, strconv.Itoa(port)) // "127.0.0.1" + 22 → "127.0.0.1:22"
-
+func scanPort(host string, port int, timeout time.Duration, banners bool) Result {
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	start := time.Now()
 	conn, err := net.DialTimeout("tcp", addr, timeout)
 	res := Result{Host: host, Port: port, RTTms: time.Since(start).Milliseconds()}
-
 	if err != nil {
-		res.State = classify(err) // closed ou filtered selon l'erreur
+		res.State = classify(err)
 		return res
 	}
-	conn.Close() // on raccroche tout de suite
 	res.State = StateOpen
+	if banners {
+		res.Banner = banner.Grab(conn, host, port, timeout)
+	}
+	conn.Close()
 	return res
 }
 
@@ -68,7 +70,7 @@ type job struct {
 
 // Scan teste tous les ports de tous les hôtes avec `workers` goroutines en parallèle.
 // Si ctx est annulé (Ctrl+C), il arrête de donner du travail et renvoie ce qui est déjà fait.
-func Scan(ctx context.Context, hosts []string, ports []int, workers int, timeout time.Duration) []Result {
+func Scan(ctx context.Context, hosts []string, ports []int, workers int, timeout time.Duration, banners bool) []Result {
 	if workers < 1 {
 		workers = 1
 	}
@@ -82,7 +84,7 @@ func Scan(ctx context.Context, hosts []string, ports []int, workers int, timeout
 		go func() {
 			defer wg.Done()       // il signera en partant, quoi qu'il arrive
 			for j := range jobs { // prend un colis… jusqu'à ce que jobs soit fermé
-				results <- scanPort(j.host, j.port, timeout)
+				results <- scanPort(j.host, j.port, timeout, banners)
 			}
 		}()
 	}
