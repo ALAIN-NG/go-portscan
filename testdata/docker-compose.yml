@@ -1,0 +1,30 @@
+# Lab de test pour go-portscan — réseau privé, cibles connues.
+# Lancement : docker compose -f testdata/docker-compose.yml up -d
+
+services:
+  web:
+    image: nginx:alpine
+    networks:
+      lab:
+        ipv4_address: 172.30.0.10
+
+  ssh:
+    build: ./ssh
+    networks:
+      lab:
+        ipv4_address: 172.30.0.11
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "lab-only-not-a-secret"   # lab isolé, jamais en production
+    networks:
+      lab:
+        ipv4_address: 172.30.0.12
+
+networks:
+  lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

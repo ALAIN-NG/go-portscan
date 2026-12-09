@@ -218,6 +218,17 @@ gofmt -l .                # vérification du formatage
 
 Les tests créent leurs propres serveurs TCP locaux (`net.Listen`) : ils ne dépendent d'aucune machine externe. La CI GitHub Actions exécute formatage, `go vet`, tests, couverture, détection de data races et compilation **sous Linux et Windows** à chaque push.
 
+### Test d'intégration (lab Docker)
+
+Le dossier `testdata/` contient un lab Docker de 3 cibles connues (nginx, OpenSSH, MySQL) :
+
+    docker compose -f testdata/docker-compose.yml up -d --build
+    go-portscan -p 1-1024,3306 172.30.0.0/28
+    docker compose -f testdata/docker-compose.yml down
+
+Résultat vérifié : exactement les ports 80, 22 et 3306 ouverts, avec leurs bannières —
+identique à `nmap -sT` sur les mêmes cibles.
+
 ---
 
 ## Limites connues
