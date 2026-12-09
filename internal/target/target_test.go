@@ -34,3 +34,15 @@ func TestExpandCIDR(t *testing.T) {
 		t.Errorf("ExpandTargets = %v, attendu %v", got, want)
 	}
 }
+
+func TestTopPorts(t *testing.T) {
+	p := TopPorts()
+	if len(p) != 100 {
+		t.Fatalf("%d ports, attendu 100", len(p))
+	}
+	for i := 1; i < len(p); i++ {
+		if p[i] <= p[i-1] {
+			t.Fatalf("liste non triée ou doublon autour de %d", p[i])
+		}
+	}
+}

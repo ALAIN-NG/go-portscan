@@ -1,0 +1,63 @@
+{
+  "tool": "go-portscan",
+  "version": "1.0.0-dev",
+  "started_at": "2026-12-09T14:54:21.001387752+01:00",
+  "duration_ms": 1200,
+  "config": {
+    "target": "127.0.0.1",
+    "ports": "1-10000",
+    "workers": 100,
+    "timeout_ms": 1000
+  },
+  "summary": {
+    "hosts": 1,
+    "ports_scanned": 10000,
+    "open": 6,
+    "closed": 9994,
+    "filtered": 0
+  },
+  "results": [
+    {
+      "host": "127.0.0.1",
+      "port": 25,
+      "state": "open",
+      "banner": "220 victim.test.local ESMTP Postfix (Ubuntu)",
+      "rtt_ms": 0
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 631,
+      "state": "open",
+      "banner": "HTTP/1.0 200 OK | Server: CUPS/2.4 IPP/2.1",
+      "rtt_ms": 0
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 2680,
+      "state": "open",
+      "banner": "",
+      "rtt_ms": 0
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 3306,
+      "state": "open",
+      "banner": "[ | 8.4.13-0ubuntu0.26.04.1uwrC0zpUc Mcaching_sha2_password",
+      "rtt_ms": 0
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 5432,
+      "state": "open",
+      "banner": "",
+      "rtt_ms": 2
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 5433,
+      "state": "open",
+      "banner": "",
+      "rtt_ms": 3
+    }
+  ]
+}
