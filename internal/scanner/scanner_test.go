@@ -31,7 +31,7 @@ func TestScanPortClosed(t *testing.T) {
 	port := ln.Addr().(*net.TCPAddr).Port
 	ln.Close() // on libère le port : plus personne n'écoute
 
-	r := scanPort("127.0.0.1", port, time.Second, false)
+	r := scanPort("127.0.0.1", port, 5*time.Second, false)
 	if r.State != StateClosed {
 		t.Errorf("port %d : état %q, attendu %q", port, r.State, StateClosed)
 	}

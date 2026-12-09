@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false          # si Windows échoue, on voit quand même le résultat Linux
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash             # même syntaxe de commandes sur les deux systèmes
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Go (version lue dans go.mod)
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Formatage (gofmt)
+        if: runner.os == 'Linux'
+        run: |
+          if [ -n "$(gofmt -l .)" ]; then
+            echo "Fichiers mal formatés :"; gofmt -l .; exit 1
+          fi
+
+      - name: Analyse statique (go vet)
+        run: go vet ./...
+
+      - name: Tests et couverture
+        run: go test -v -coverprofile=coverage.out ./...
+
+      - name: Couverture totale
+        if: runner.os == 'Linux'
+        run: go tool cover -func=coverage.out | tail -1
+
+      - name: Détection des data races
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+
+      - name: Compilation
+        run: go build -o bin/ ./cmd/go-portscan
