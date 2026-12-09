@@ -72,7 +72,9 @@ func WriteText(w io.Writer, r Report) error {
 	fmt.Fprintln(tw, "HOST\tPORT\tSTATE\tBANNER")
 	for _, res := range r.Results {
 		b := res.Banner
-		if b == "" {
+		if res.State != scanner.StateOpen {
+			b = "-"
+		} else if b == "" {
 			b = "(aucune bannière)"
 		}
 		fmt.Fprintf(tw, "%s\t%d\t%s\t%s\n", res.Host, res.Port, res.State, b)

@@ -20,9 +20,13 @@ const maxLen = 200 // une bannière trop longue est coupée
 // Grab lit la bannière d'une connexion déjà ouverte.
 func Grab(conn net.Conn, host string, port int, timeout time.Duration) string {
 	buf := make([]byte, 1024)
+	n := 0
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
-	n, _ := conn.Read(buf)
+	// Un port web ne parle jamais en premier : inutile d'attendre, on demande tout de suite.
+	if !webPorts[port] {
+		conn.SetReadDeadline(time.Now().Add(timeout))
+		n, _ = conn.Read(buf)
+	}
 
 	if n == 0 && webPorts[port] {
 		req := "HEAD / HTTP/1.0\r\nHost: " + host + "\r\nUser-Agent: go-portscan\r\nConnection: close\r\n\r\n"
