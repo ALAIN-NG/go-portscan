@@ -5,7 +5,7 @@ Scanner de ports TCP concurrent écrit en Go — scan TCP connect, plages CIDR, 
 ![CI](https://github.com/ALAIN-NG/go-portscan/actions/workflows/ci.yml/badge.svg)
 ![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
-![Statut](https://img.shields.io/badge/statut-v1.0%20en%20préparation-orange)
+![Release](https://img.shields.io/github/v/release/ALAIN-NG/go-portscan)
 
 > ⚠️ **Avertissement légal** — Cet outil est un projet pédagogique. N'analysez que vos propres machines, des conteneurs Docker, des machines virtuelles de laboratoire ou des systèmes pour lesquels vous disposez d'une **autorisation explicite**. Scanner un système sans autorisation peut être illégal et est généralement détecté par les systèmes de surveillance réseau.
 
@@ -59,20 +59,40 @@ Prérequis : Go 1.22 ou plus récent.
 go install github.com/ALAIN-NG/go-portscan/cmd/go-portscan@latest
 ```
 
+Pour une version précise : `go install github.com/ALAIN-NG/go-portscan/cmd/go-portscan@v1.0.0`.
 Le binaire est installé dans `~/go/bin` (vérifiez que ce dossier est dans votre `PATH`).
+
+### Binaires précompilés
+
+Téléchargez le binaire de votre système depuis la [dernière release](https://github.com/ALAIN-NG/go-portscan/releases/latest) :
+
+| Système | Fichier |
+| --- | --- |
+| Linux (Intel/AMD) | `go-portscan-linux-amd64` |
+| Linux (ARM, Raspberry Pi) | `go-portscan-linux-arm64` |
+| Windows | `go-portscan-windows-amd64.exe` |
+| macOS (Apple Silicon) | `go-portscan-darwin-arm64` |
+
+Vérifiez ensuite l'intégrité du fichier, puis rendez-le exécutable (Linux, macOS) :
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+chmod +x go-portscan-linux-amd64
+./go-portscan-linux-amd64 --version
+```
+
+Sous Windows : `Get-FileHash .\go-portscan-windows-amd64.exe -Algorithm SHA256`, à comparer avec `SHA256SUMS.txt`. Le binaire n'étant pas signé, Windows SmartScreen peut afficher un avertissement au premier lancement.
+
+Les binaires sont autonomes (compilés statiquement), sans dépendance à installer.
 
 ### Depuis les sources
 
 ```bash
 git clone https://github.com/ALAIN-NG/go-portscan.git
 cd go-portscan
-go build -o go-portscan ./cmd/go-portscan
+make build          # ou : go build -o go-portscan ./cmd/go-portscan
 ./go-portscan --version
 ```
-
-### Binaires précompilés
-
-Des binaires Linux et Windows seront disponibles dans les [Releases](https://github.com/ALAIN-NG/go-portscan/releases) à partir de la v1.0.
 
 ---
 
@@ -199,7 +219,10 @@ go-portscan/
 │   ├── scanner/              # scan TCP connect, pool de workers
 │   ├── banner/               # lecture et nettoyage des bannières
 │   └── output/               # rapport, sortie texte et JSON
+├── test/integration/         # test d'intégration contre le lab Docker
+├── testdata/                 # lab Docker : nginx, OpenSSH, MySQL
 ├── .github/workflows/ci.yml  # intégration continue
+├── Makefile                  # build, tests, lab, binaires de release
 ├── go.mod
 ├── LICENSE
 └── README.md
@@ -210,24 +233,42 @@ go-portscan/
 ## Tests et qualité
 
 ```bash
-go test ./... -v          # tests unitaires
+make test                 # tests unitaires
 go test -race ./...       # détection des accès concurrents (data races)
 go vet ./...              # analyse statique
 gofmt -l .                # vérification du formatage
+make test-integration     # lab Docker : démarrage, test, arrêt
 ```
 
-Les tests créent leurs propres serveurs TCP locaux (`net.Listen`) : ils ne dépendent d'aucune machine externe. La CI GitHub Actions exécute formatage, `go vet`, tests, couverture, détection de data races et compilation **sous Linux et Windows** à chaque push.
+Les tests unitaires créent leurs propres serveurs TCP locaux (`net.Listen`) : ils ne dépendent d'aucune machine externe.
 
 ### Test d'intégration (lab Docker)
 
-Le dossier `testdata/` contient un lab Docker de 3 cibles connues (nginx, OpenSSH, MySQL) :
+Le dossier `testdata/` décrit un réseau privé Docker (`172.30.0.0/24`) avec trois cibles connues :
 
-    docker compose -f testdata/docker-compose.yml up -d --build
-    go-portscan -p 1-1024,3306 172.30.0.0/28
-    docker compose -f testdata/docker-compose.yml down
+| Adresse | Service | Port attendu |
+| --- | --- | --- |
+| 172.30.0.10 | nginx | 80 |
+| 172.30.0.11 | OpenSSH | 22 |
+| 172.30.0.12 | MySQL 8.4 | 3306 |
 
-Résultat vérifié : exactement les ports 80, 22 et 3306 ouverts, avec leurs bannières —
-identique à `nmap -sT` sur les mêmes cibles.
+`make test-integration` démarre le lab, vérifie que go-portscan trouve **exactement** ces trois ports avec les bonnes bannières, puis arrête le lab. Le test est isolé par le build tag `integration` : il ne s'exécute pas avec `go test ./...`. Résultat vérifié manuellement : identique à `nmap -sT -p 1-1024,3306` sur les mêmes cibles.
+
+### Intégration continue
+
+À chaque push, GitHub Actions exécute :
+- **sous Linux et Windows** : `go vet`, tests unitaires, compilation ;
+- **sous Linux** : vérification du formatage, couverture, détection de data races ;
+- **le test d'intégration** contre le lab Docker.
+
+### Compiler les binaires de release
+
+```bash
+git tag -a v1.0.0 -m "go-portscan v1.0.0"
+make dist        # dist/ : 4 binaires + SHA256SUMS.txt, version lue dans le tag
+```
+
+Les binaires sont compilés avec `CGO_ENABLED=0` (autonomes), `-trimpath` (aucun chemin de la machine de compilation dans le binaire) et `-ldflags "-s -w"` (sans symboles de débogage).
 
 ---
 
@@ -246,9 +287,10 @@ identique à `nmap -sT` sur les mêmes cibles.
 
 ## Feuille de route
 
-- **v1.0** — Scan TCP connect complet, bannières, sorties texte et JSON, CI, binaires Linux et Windows.
+- **v1.0** ✅ — Scan TCP connect complet, bannières, sorties texte et JSON, CI Linux et Windows, test d'intégration Docker, binaires Linux, Windows et macOS.
 - **v1.1** — Identification des services et versions (MySQL, SSH, HTTP…), limitation du débit (`--rate`).
-- **Plus tard** — Découverte d'hôtes, scan SYN (raw sockets), scan UDP, prise en charge d'IPv6.
+- **v1.2** — Découverte d'hôtes avant le scan (mesuré sur le lab : un `/28` avec 10 adresses vides prend ~50 s sans découverte, contre ~2 s pour nmap qui l'utilise).
+- **Plus tard** — Scan SYN (raw sockets), scan UDP, prise en charge d'IPv6.
 
 ---
 
