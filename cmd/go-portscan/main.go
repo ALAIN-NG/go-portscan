@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/ALAIN-NG/go-portscan/internal/output"
@@ -15,10 +17,30 @@ import (
 	"github.com/ALAIN-NG/go-portscan/internal/target"
 )
 
-// version peut être remplacée à la compilation : go build -ldflags "-X main.version=1.0.0"
-var version = "1.0.0-dev"
+// version est remplacée à la compilation des releases :
+//
+//	go build -ldflags "-X main.version=1.0.0"
+var version = "dev"
+
+// currentVersion renvoie la version la plus précise disponible :
+// 1) celle injectée par -ldflags (binaires de la release),
+// 2) sinon celle du module (go install …@v1.0.0),
+// 3) sinon "dev".
+func currentVersion() string {
+	if version != "dev" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if v := info.Main.Version; v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return "dev"
+}
 
 func main() {
+	v := currentVersion()
+
 	// 1. Options
 	ports := flag.String("p", "", "ports à scanner (ex. 22,80,1-1024) — défaut : 100 ports courants")
 	workers := flag.Int("c", 100, "nombre de workers simultanés (1–5000)")
@@ -42,7 +64,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("go-portscan", version)
+		fmt.Println("go-portscan", v)
 		return
 	}
 
@@ -83,11 +105,11 @@ func main() {
 
 	// 5. Scan (les messages vont sur stderr pour ne pas polluer le JSON)
 	fmt.Fprintf(os.Stderr, "go-portscan %s — %d hôte(s) × %d port(s) — %d workers\n",
-		version, len(hosts), len(portList), *workers)
+		v, len(hosts), len(portList), *workers)
 	start := time.Now()
 	results := scanner.Scan(ctx, hosts, portList, *workers, *timeout, *grab)
 	cfg := output.Config{Target: flag.Arg(0), Ports: portsLabel, Workers: *workers, TimeoutMs: timeout.Milliseconds()}
-	rep := output.NewReport(version, cfg, start, time.Since(start), len(hosts), results, *verbose)
+	rep := output.NewReport(v, cfg, start, time.Since(start), len(hosts), results, *verbose)
 
 	// 6. Écran ou fichier ? Les fonctions output ne voient qu'un io.Writer.
 	var w io.Writer = os.Stdout
